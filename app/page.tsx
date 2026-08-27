@@ -1,51 +1,50 @@
 "use client";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Task } from '@/app/lib/types';
 import styles from './home.module.css'
 
 export default function Home() {
 
   const [userInput, setUserInput] = useState("");
-  const [tasks, setTasks] = useState([
-    {
-      id: 0,
-      name: 'Clean bed'
-    },
-    {
-      id: 1,
-      name: 'Wash dishes'
-    },
-    {
-      id: 2,
-      name: 'Clean bathroom'
-    },
-    {
-      id: 3,
-      name: 'LeetCode'
-    },
-    {
-      id: 4,
-      name: 'Apply to jobs'
-    },
-  ]);
-  const [editIndex, setEditIndex] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
+  useEffect(() => {
+    async function loadTasks() {
+      const res = await fetch(`/api/tasks`);
+      const data = await res.json();
+      setTasks(data.tasks);
+      setLoading(false);
+    }
+    loadTasks();
+  }, [])
 
-
-  function handleTaskButton() {
+  async function handleTaskButton() {
     if(userInput == ""){
       return;
     }
-    tasks.push({
-      id: Math.random(),
-      name: userInput,
+    const res = await fetch(`/api/tasks/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({name: userInput})
     })
-    setTasks(tasks);
+
+    const newTask = await res.json();
+    setTasks([...tasks, newTask]);
     setUserInput("");
-    return;
   }
 
-  function handleDeleteTask(id) {
-    setTasks(tasks.filter((task) => task.id != id));
+  async function handleDeleteTask(id: string) {
+    await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+    setTasks(tasks.filter((task) => task._id != id));
+  }
+
+  if(loading){
+    return(
+      <div className = {styles.container}>
+        Loading tasks ...
+      </div>
+    )
   }
 
   return (
@@ -55,11 +54,11 @@ export default function Home() {
         <div className = {styles.author}>Made by Kyle Lin</div>
         <div className = {styles.taskContainer}>
           {tasks.map((task) => (
-            <div key = {task.id} style = {{display: 'flex', marginTop: 30, alignItems: 'center', justifyContent: 'space-between', gap: 100}}>
+            <div key = {task._id} style = {{display: 'flex', marginTop: 30, alignItems: 'center', justifyContent: 'space-between', gap: 100}}>
               <div className = {styles.task}>
                 - {task.name}
               </div>
-              <button onClick = {() => handleDeleteTask(task.id)} className = {styles.addTaskButton} style = {{backgroundColor: 'darkred'}}>
+              <button onClick = {() => handleDeleteTask(task._id)} className = {styles.addTaskButton} style = {{backgroundColor: 'darkred'}}>
                 Delete Task
               </button>
             </div>
